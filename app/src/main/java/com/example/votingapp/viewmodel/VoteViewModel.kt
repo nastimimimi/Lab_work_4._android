@@ -1,48 +1,62 @@
 package com.example.votingapp.viewmodel
 
 import androidx.lifecycle.ViewModel
-import com.example.votingapp.model.VoteOption
-import kotlinx.coroutines.flow.MutableStateFlow
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.example.votingapp.data.local.entity.VoteOptionEntity
+import com.example.votingapp.data.repository.VoteOptionRepository
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
-class VoteViewModel : ViewModel() {
+class VoteViewModel(private val repository: VoteOptionRepository) : ViewModel() {
 
-    private val _options = MutableStateFlow<List<VoteOption>>(emptyList())
-    val options: StateFlow<List<VoteOption>> = _options.asStateFlow()
+    val options: StateFlow<List<VoteOptionEntity>> = repository.allOptions
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
 
-    private val _leader = MutableStateFlow<VoteOption?>(null)
-    val leader: StateFlow<VoteOption?> = _leader.asStateFlow()
+    val leader: StateFlow<VoteOptionEntity?> = repository.allOptions
+        .map { list -> list.filter { it.votes > 0 }.maxByOrNull { it.votes } }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = null
+        )
 
-    private var nextId = 0
+    fun getOptionById(id: Int) = repository.getOptionById(id)
 
     fun addOption(title: String, description: String) {
         if (title.isBlank()) return
-        val newList = _options.value + VoteOption(
-            id = nextId++,
-            title = title.trim(),
-            description = description.trim()
-        )
-        _options.value = newList.sortedByDescending { it.votes }
-        updateLeader()
+        viewModelScope.launch {
+            repository.addOption(
+                VoteOptionEntity(title = title.trim(), description = description.trim())
+            )
+        }
     }
 
     fun vote(id: Int) {
-        val newList = _options.value
-            .map { if (it.id == id) it.copy(votes = it.votes + 1) else it }
-            .sortedByDescending { it.votes }
-        _options.value = newList
-        updateLeader()
+        viewModelScope.launch {
+            repository.vote(id)
+        }
     }
 
     fun deleteOption(id: Int) {
-        _options.value = _options.value.filter { it.id != id }
-        updateLeader()
+        viewModelScope.launch {
+            repository.deleteOption(id)
+        }
     }
+}
 
-    fun getOptionById(id: Int): VoteOption? = _options.value.find { it.id == id }
-
-    private fun updateLeader() {
-        _leader.value = _options.value.maxByOrNull { it.votes }
+class VoteViewModelFactory(
+    private val repository: VoteOptionRepository
+) : ViewModelProvider.Factory {
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        @Suppress("UNCHECKED_CAST")
+        return VoteViewModel(repository) as T
     }
 }

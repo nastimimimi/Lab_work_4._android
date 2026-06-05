@@ -21,27 +21,24 @@ fun VoteDetailsScreen(
     optionId: Int,
     onBack: () -> Unit
 ) {
-    val options by viewModel.options.collectAsState()
-    val option = options.find { it.id == optionId }
+    val option by viewModel.getOptionById(optionId).collectAsState(initial = null)
     val leader by viewModel.leader.collectAsState()
-
     var showDeleteDialog by remember { mutableStateOf(false) }
 
     if (option == null) {
-        onBack()
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
         return
     }
 
-    val isLeader = leader != null && leader!!.votes > 0 && option.id == leader!!.id
+    val isLeader = leader != null && leader!!.votes > 0 && option!!.id == leader!!.id
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        text = option.title,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text(text = option!!.title, fontWeight = FontWeight.Bold)
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -70,7 +67,6 @@ fun VoteDetailsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Картка з інформацією
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
@@ -98,23 +94,15 @@ fun VoteDetailsScreen(
                         }
                         Divider()
                     }
-
-                    Text(
-                        text = option.title,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    if (option.description.isNotBlank()) {
+                    Text(text = option!!.title, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    if (option!!.description.isNotBlank()) {
                         Text(
-                            text = option.description,
+                            text = option!!.description,
                             fontSize = 14.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-
                     Divider()
-
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -122,7 +110,7 @@ fun VoteDetailsScreen(
                         Text("👍", fontSize = 28.sp)
                         Column {
                             Text(
-                                text = "${option.votes}",
+                                text = "${option!!.votes}",
                                 fontSize = 32.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
@@ -139,29 +127,17 @@ fun VoteDetailsScreen(
 
             Spacer(modifier = Modifier.weight(1f))
 
-            // Кнопка голосувати
             Button(
-                onClick = { viewModel.vote(option.id) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
-                )
+                onClick = { viewModel.vote(optionId) },
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = RoundedCornerShape(12.dp)
             ) {
-                Text(
-                    text = "👍 Проголосувати",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Text(text = "👍 Проголосувати", fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
 
             OutlinedButton(
                 onClick = onBack,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
+                modifier = Modifier.fillMaxWidth().height(48.dp),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Text("← Повернутись до списку")
@@ -169,30 +145,25 @@ fun VoteDetailsScreen(
         }
     }
 
-    // Діалог видалення
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
             title = { Text("Видалити варіант?") },
-            text = { Text("Ви впевнені що хочете видалити \"${option.title}\"?") },
+            text = { Text("Ви впевнені що хочете видалити \"${option!!.title}\"?") },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        viewModel.deleteOption(option.id)
+                        viewModel.deleteOption(optionId)
                         showDeleteDialog = false
                         onBack()
                     },
                     colors = ButtonDefaults.textButtonColors(
                         contentColor = MaterialTheme.colorScheme.error
                     )
-                ) {
-                    Text("Видалити")
-                }
+                ) { Text("Видалити") }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) {
-                    Text("Скасувати")
-                }
+                TextButton(onClick = { showDeleteDialog = false }) { Text("Скасувати") }
             }
         )
     }

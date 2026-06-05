@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.votingapp.model.VoteOption
+import com.example.votingapp.data.local.entity.VoteOptionEntity
 import com.example.votingapp.viewmodel.VoteViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -101,7 +101,7 @@ fun VoteListScreen(
 
 @Composable
 fun VoteListItem(
-    option: VoteOption,
+    option: VoteOptionEntity,
     isLeader: Boolean,
     onClick: () -> Unit
 ) {
